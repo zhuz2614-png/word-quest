@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Word Quest · 单词大冒险</title>
+<style>
+:root{
+  --bg:#fff6e5; --ink:#2d2a4a; --muted:#7a7699; --card:#ffffff;
+  --a:#ff8a5b; --b:#4cb5e8; --c:#8cc63f; --d:#b77cff;
+  --good:#2fb36d; --bad:#e4572e; --line:#f0e3c8;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{
+  font-family:"Chalkboard SE","Comic Sans MS","Marker Felt","Arial Rounded MT Bold",system-ui,sans-serif;
+  color:var(--ink);
+  background:var(--bg);
+  background-image:radial-gradient(#ffe2b3 1.5px,transparent 1.5px);
+  background-size:26px 26px;
+  -webkit-tap-highlight-color:transparent;
+}
+#app{max-width:800px;margin:0 auto;padding:20px 16px 60px}
+button{font-family:inherit;cursor:pointer;border:none;color:inherit}
+h1{text-align:center;font-size:52px;margin:18px 0 0;letter-spacing:1px}
+h1 .w1{color:var(--a)} h1 .w2{color:var(--b)}
+.sub{text-align:center;color:var(--muted);font-size:20px;margin:4px 0 22px}
+.panel{background:var(--card);border-radius:24px;padding:18px 20px;box-shadow:0 6px 0 var(--line);margin-bottom:18px}
+.panel h3{margin:0 0 12px;font-size:20px}
+.panel h3 small{color:var(--muted);font-weight:normal;font-size:15px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.pill{padding:10px 18px;border-radius:999px;background:#f3eee2;font-size:18px}
+.pill.on{background:var(--ink);color:#fff}
+.name{font-family:inherit;font-size:18px;padding:9px 14px;border-radius:14px;border:3px solid var(--line);width:170px;color:var(--ink)}
+.name:focus{outline:none;border-color:var(--b)}
+.check{display:flex;align-items:center;gap:10px;font-size:18px;cursor:pointer}
+.check input{width:24px;height:24px;accent-color:var(--d)}
+.games{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.game{border-radius:24px;padding:20px;text-align:left;color:#fff;box-shadow:0 6px 0 rgba(0,0,0,.15);transition:transform .12s}
+.game:hover{transform:translateY(-3px)} .game:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.15)}
+.game .ico{font-size:44px}
+.game .t{font-size:24px;font-weight:bold;margin:6px 0 2px}
+.game .d{font-size:15px;opacity:.95}
+.g1{background:var(--a)} .g2{background:var(--b)} .g3{background:var(--c)} .g4{background:var(--d)}
+
+/* game screen */
+.top{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.icon-btn{background:var(--card);width:48px;height:48px;border-radius:50%;font-size:22px;box-shadow:0 4px 0 var(--line);flex:none}
+.dots{flex:1;display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.dot{width:14px;height:14px;border-radius:50%;background:#e8dcc2}
+.dot.ok{background:var(--good)} .dot.no{background:var(--bad)} .dot.now{background:var(--ink);transform:scale(1.25)}
+.scores{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:14px}
+.stepper{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.stepper button{width:52px;height:52px;border-radius:50%;font-size:28px;background:#f3eee2;box-shadow:0 4px 0 #ddd3bd}
+.stepper button:disabled{opacity:.35;cursor:default}
+.stepper .num{font-size:34px;font-weight:bold;min-width:40px;text-align:center}
+.players{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.players label{display:flex;align-items:center;gap:8px}
+.rank{font-size:22px;line-height:1.7}
+.chip{background:var(--card);border-radius:18px;padding:8px 16px;font-size:18px;box-shadow:0 4px 0 var(--line);border:3px solid transparent;transition:all .2s}
+.chip.active{border-color:var(--a);transform:scale(1.06)}
+.chip b{font-size:22px}
+.turn{text-align:center;font-size:24px;margin:-2px 0 12px;color:var(--a);font-weight:bold}
+.card{background:var(--card);border-radius:28px;padding:26px 22px 24px;box-shadow:0 8px 0 var(--line);text-align:center}
+.tag{display:inline-block;padding:5px 14px;border-radius:999px;font-size:15px;color:#fff;margin-bottom:10px}
+.prompt{font-size:22px;color:var(--muted);margin-bottom:14px}
+.speak{background:var(--b);color:#fff;font-size:30px;width:74px;height:74px;border-radius:50%;box-shadow:0 5px 0 #2f8fbf;margin-bottom:12px}
+.speak:active{transform:translateY(3px);box-shadow:0 2px 0 #2f8fbf}
+.word{font-size:56px;letter-spacing:4px;margin:6px 0 22px;font-weight:bold}
+.blank{display:inline-block;min-width:1.6em;border-bottom:5px solid var(--ink);color:var(--d);padding:0 4px;letter-spacing:4px}
+.blank.ok{color:var(--good);border-color:var(--good)} .blank.no{color:var(--bad);border-color:var(--bad)}
+.sentence{font-size:30px;line-height:1.5;margin:4px 0 22px}
+.sentence .blank{letter-spacing:1px;min-width:3em}
+.bricks{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 22px}
+.brick{font-size:34px;padding:10px 20px;border-radius:14px;background:#ffd166;box-shadow:0 5px 0 #d9a93a;font-weight:bold}
+.brick.q{background:#eee;color:#bbb;box-shadow:0 5px 0 #ccc}
+.plus{font-size:30px;color:var(--muted)}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.opt{font-size:30px;padding:16px 10px;border-radius:20px;background:#f3eee2;box-shadow:0 5px 0 #ddd3bd;font-weight:bold;transition:transform .1s}
+@media (hover:hover){.opt:hover:not(:disabled){background:#ffe9c7}}
+@media (hover:none){.opt .k,.kbd-hint{display:none}}
+.opt:active:not(:disabled){transform:translateY(3px);box-shadow:0 2px 0 #ddd3bd}
+.opt.small{font-size:24px}
+.opt.ok{background:var(--good);color:#fff;box-shadow:0 5px 0 #1f8a52}
+.opt.no{background:var(--bad);color:#fff;box-shadow:0 5px 0 #b13d1b;animation:shake .4s}
+.opt:disabled{cursor:default}
+.opt .k{display:block;font-size:12px;opacity:.45;font-weight:normal}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.fb{margin-top:20px;min-height:10px}
+.fb .msg{font-size:30px;font-weight:bold;margin-bottom:6px}
+.fb .msg.ok{color:var(--good)} .fb .msg.no{color:var(--bad)}
+.fb .tip{font-size:20px;color:var(--ink);background:#fff6e5;border-radius:16px;padding:10px 14px;display:inline-block;margin:4px 0 14px}
+.next{background:var(--a);color:#fff;font-size:24px;padding:14px 40px;border-radius:999px;box-shadow:0 5px 0 #d4673b}
+.next:active{transform:translateY(3px);box-shadow:0 2px 0 #d4673b}
+
+/* end screen */
+.end{text-align:center}
+.trophy{font-size:96px;animation:bounce 1s infinite alternate}
+@keyframes bounce{to{transform:translateY(-12px)}}
+.end h2{font-size:40px;margin:6px 0}
+.big-stars{font-size:28px;margin:6px 0 16px}
+.missed{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0 20px}
+.missed span{background:#fff;border:3px dashed var(--a);border-radius:14px;padding:6px 12px;font-size:20px;cursor:pointer}
+.btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.ghost{background:var(--card);font-size:22px;padding:14px 30px;border-radius:999px;box-shadow:0 5px 0 var(--line)}
+
+.conf{position:fixed;top:-40px;font-size:30px;pointer-events:none;animation:fall linear forwards;z-index:9}
+@keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
+.hint{text-align:center;color:var(--muted);font-size:14px;margin-top:14px}
+
+@media (max-width:600px){
+  h1{font-size:38px}
+  .games{grid-template-columns:1fr}
+  .word{font-size:40px}
+  .sentence{font-size:22px}
+  .opt{font-size:24px}
+  .brick{font-size:26px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- Shown only if JavaScript doesn't run (e.g. iPad Files quick preview). home() replaces it. -->
+  <div class="panel" style="margin-top:40px;text-align:center;font-size:20px;line-height:1.6">
+    <h1 style="font-size:40px">Word Quest</h1>
+    <p>游戏没有启动：当前的预览方式不支持运行游戏。</p>
+    <p>请用支持网页的应用打开这个文件（例如带内置浏览器的文件管理 App）。</p>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   DATA — from "Student Study Guide: Vocabulary and Grammar"
+   ========================================================= */
+
+/* Vowel + r spelling.
+   Format: "*pre[chunk]post|FAMILY|excluded,distractors"
+   * = challenge word. Excluded distractors would form a real
+   word that sounds the same (e.g. sore → soar), so they are skipped. */
+const POOLS = {
+  AR:  ["ar","or","er","ur","air"],
+  AIR: ["are","air","ear","ere","ar"],
+  EER: ["ear","eer","ere","ier","eir"],
+  UR:  ["er","ir","ur","ear","or"],
+  OR:  ["or","ore","oar","our","ar","aur","oor"],
+  YUR: ["ure","ur","oor","our","eur","yur"]
+};
+const SPELL_RAW = [
+  // List 1: vowel + /r/ sounds
+  "sp[ar]k|AR|or","prep[are]|AIR","ch[eer]|EER","t[ear]|EER|ier","sc[ar]f|AR|ur",
+  "sc[are]|AIR|ar","rep[air]|AIR","[ear]ring|EER","sc[ar]ce|AR","w[eir]d|EER",
+  "sh[ar]p|AR","r[ear]|EER","sp[are]|AIR|ar","g[ear]|EER","h[air]y|AIR",
+  "comp[are]|AIR","al[ar]m|AR","h[ar]sh|AR","upst[air]s|AIR","squ[are]|AIR",
+  "*w[ear]y|EER","*st[ar]tle|AR","*app[ear]|EER","*b[ar]nacle|AR","*aw[are]ness|AIR",
+  // List 2: more vowel + /r/ sounds
+  "l[ear]n|UR|or","d[ir]ty|UR","w[or]n|OR|ar","s[ore]|OR|oar,our","th[ir]st|UR",
+  "b[ur]n|UR|or","rec[or]d|OR","c[ure]|YUR|ur","b[oar]d|OR|ore,ar","c[our]se|OR|oar",
+  "w[or]th|UR","[ear]ly|UR","ret[ur]n|UR","p[ure]|YUR|oor,ur","w[or]ld|UR",
+  "s[ear]ch|UR","w[or]se|UR","th[ir]teen|UR","sp[or]t|OR","c[ur]rent|UR",
+  "*c[ur]ious|YUR","*th[or]ough|OR","*[ear]nest|UR|er","*p[or]tion|OR","*f[or]eign|OR"
+];
+const SPELL = SPELL_RAW.map(s => {
+  const [w, fam, ex] = s.split("|");
+  const m = w.match(/^(\*?)([^\[]*)\[([^\]]+)\](.*)$/);
+  return { challenge: !!m[1], pre: m[2], chunk: m[3], post: m[4],
+           word: m[2] + m[3] + m[4], fam, ex: ex ? ex.split(",") : [] };
+});
+
+/* Compound words. "+" = closed (one word), "-" = hyphen, " " = two words. */
+const COMP_RAW = [
+  "some+body","fire+place","near+by","tooth+brush","home+sick",
+  "make-believe","any+thing","all right","good+bye","fore+head",
+  "class+mate","flash+light","hair+cut","twenty-two","drive+way",
+  "alarm clock","baby-sit","air+port","for+ever","mail+box",
+  "*field trip","*absent-minded","*life jacket","*sky+scraper","*never+the+less"
+];
+const COMP = COMP_RAW.map(s => {
+  const challenge = s[0] === "*"; if (challenge) s = s.slice(1);
+  const j = s.includes("-") ? "-" : s.includes(" ") ? " " : "";
+  const parts = s.split(j === "" ? "+" : j);
+  return { challenge, parts, j, word: parts.join(j) };
+});
+// Endings used as wrong bricks. "the"/"less" left out (lifeless, homeless… are real words).
+const ENDINGS = [...new Set(COMP.flatMap(c => c.parts.slice(1)))].filter(p => p !== "the" && p !== "less");
+// Real words a wrong brick must not accidentally make.
+const REAL = new Set([
+  ...COMP.map(c => c.parts.join("")),
+  "anybody","anyway","anyplace","something","someway","someplace","hairbrush","airbrush",
+  "airway","airhead","airsick","skylight","skyway","skybox","firelight","firebox",
+  "homebody","homeport","driveby","goodby","makeway"
+]);
+
+/* Grammar. cat: C = confused words, P = irregular past, F = future progressive.
+   keep = keep option order (there/their/they're always in the same order). */
+const GRAMMAR = [
+  {cat:"C",keep:1,s:"Look! ___ is a rainbow in the sky.",o:["There","Their","They're"],a:"There",t:"<b>there</b> = a place, or “there is”"},
+  {cat:"C",keep:1,s:"Put the books over ___ on the shelf.",o:["there","their","they're"],a:"there",t:"<b>there</b> = a place"},
+  {cat:"C",keep:1,s:"The kids hung up ___ coats.",o:["there","their","they're"],a:"their",t:"<b>their</b> = belongs to them"},
+  {cat:"C",keep:1,s:"___ team won the big game!",o:["There","Their","They're"],a:"Their",t:"<b>their</b> = belongs to them"},
+  {cat:"C",keep:1,s:"___ going to the park after lunch.",o:["There","Their","They're"],a:"They're",t:"<b>they're</b> = they are"},
+  {cat:"C",keep:1,s:"Is this ___ backpack?",o:["your","you're"],a:"your",t:"<b>your</b> = belongs to you"},
+  {cat:"C",keep:1,s:"Did you finish ___ homework?",o:["your","you're"],a:"your",t:"<b>your</b> = belongs to you"},
+  {cat:"C",keep:1,s:"___ my best friend!",o:["Your","You're"],a:"You're",t:"<b>you're</b> = you are"},
+  {cat:"C",keep:1,s:"I think ___ going to love this game.",o:["your","you're"],a:"you're",t:"<b>you're</b> = you are"},
+  {cat:"C",keep:1,s:"I have ___ cats and one dog.",o:["to","two","too"],a:"two",t:"<b>two</b> = the number 2"},
+  {cat:"C",keep:1,s:"We walked ___ the library.",o:["to","two","too"],a:"to",t:"<b>to</b> = going toward something"},
+  {cat:"C",keep:1,s:"This soup is ___ hot to eat!",o:["to","two","too"],a:"too",t:"<b>too</b> = very much"},
+  {cat:"C",keep:1,s:"Can I come ___?",o:["to","two","too"],a:"too",t:"<b>too</b> = also"},
+  {cat:"C",keep:1,s:"___ raining, so bring an umbrella.",o:["It's","Its"],a:"It's",t:"<b>it's</b> = it is"},
+  {cat:"C",keep:1,s:"The dog wagged ___ tail.",o:["it's","its"],a:"its",t:"<b>its</b> = belongs to it (no apostrophe!)"},
+  {cat:"C",keep:1,s:"The bird built ___ nest in the tree.",o:["it's","its"],a:"its",t:"<b>its</b> = belongs to it (no apostrophe!)"},
+
+  {cat:"P",s:"Last winter, the lake ___ solid.",o:["froze","freezed","frozed","freezes"],a:"froze",t:"freeze → <b>froze</b> (the vowel changes)"},
+  {cat:"P",s:"Yesterday, the fox ___ an egg from the nest.",o:["stole","stealed","stoled","steals"],a:"stole",t:"steal → <b>stole</b> (the vowel changes)"},
+  {cat:"P",s:"After the bath, the wet dog ___ water all over me.",o:["shook","shaked","shooked","shakes"],a:"shook",t:"shake → <b>shook</b> (the vowel changes)"},
+  {cat:"P",s:"Long ago, the explorers ___ the hidden treasure.",o:["sought","seeked","soughted","seeks"],a:"sought",t:"seek → <b>sought</b> (the spelling changes)"},
+  {cat:"P",s:"In the story, the two knights ___ bravely.",o:["fought","fighted","foughted","fights"],a:"fought",t:"fight → <b>fought</b> (the spelling changes)"},
+  {cat:"P",s:"Dad ___ the kitchen floor last night.",o:["swept","sweeped","swepted","sweeps"],a:"swept",t:"sweep → <b>swept</b> (the spelling changes)"},
+  {cat:"P",s:"This morning, she ___ jam on her toast.",o:["spread","spreaded","spred","spreads"],a:"spread",t:"spread → <b>spread</b> (no change!)"},
+  {cat:"P",s:"Last night, the balloon ___ with a loud POP!",o:["burst","bursted","brust","bursts"],a:"burst",t:"burst → <b>burst</b> (no change!)"},
+  {cat:"P",s:"Yesterday, we ___ the cookie in half.",o:["split","splitted","splat","splits"],a:"split",t:"split → <b>split</b> (no change!)"},
+  {cat:"P",s:"Yesterday, the fisherman ___ his net into the sea.",o:["cast","casted","cost","casts"],a:"cast",t:"cast → <b>cast</b> (no change!)"},
+  {cat:"P",s:"An hour ago, he ___ the door quietly.",o:["shut","shutted","shot","shuts"],a:"shut",t:"shut → <b>shut</b> (no change!)"},
+
+  {cat:"F",s:"At 7 p.m. tonight, I ___ a book.",o:["will be reading","will reading","will be read","was reading"],a:"will be reading",t:"will be + verb-<b>ing</b> → will be reading"},
+  {cat:"F",s:"Tomorrow at noon, we ___ lunch at the zoo.",o:["will be eating","will eating","will be eat","was eating"],a:"will be eating",t:"will be + verb-<b>ing</b> → will be eating"},
+  {cat:"F",s:"This time next week, Grandma ___ on a plane.",o:["will be flying","will flying","will be fly","was flying"],a:"will be flying",t:"will be + verb-<b>ing</b> → will be flying"},
+  {cat:"F",s:"At 9 o'clock tomorrow, our class ___ a test.",o:["will be taking","will taking","will be take","was taking"],a:"will be taking",t:"will be + verb-<b>ing</b> → will be taking"},
+  {cat:"F",s:"Don't call me at 6 p.m. — I ___ soccer.",o:["will be playing","will playing","will be play","played"],a:"will be playing",t:"will be + verb-<b>ing</b> → will be playing"},
+  {cat:"F",s:"At bedtime tonight, my cat ___ on my bed.",o:["will be sleeping","will sleeping","will be sleep","slept"],a:"will be sleeping",t:"will be + verb-<b>ing</b> → will be sleeping"}
+];
+const CAT_LABEL = {
+  C: ["Which word fits?", "#b77cff"],
+  P: ["Past tense — it already happened!", "#ff8a5b"],
+  F: ["What will be happening?", "#4cb5e8"]
+};
+
+/* =========================================================
+   HELPERS
+   ========================================================= */
+const $ = s => document.querySelector(s);
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const sample = (a, n) => shuffle(a).slice(0, n);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pick1 = a => a[Math.floor(Math.random() * a.length)];
+
+/* Speech */
+let voice = null;
+function pickVoice() {
+  if (!("speechSynthesis" in window)) return;
+  const vs = speechSynthesis.getVoices();
+  voice = vs.find(v => v.lang === "en-US" && /Samantha|Google US|Aria|Jenny/.test(v.name))
+       || vs.find(v => v.lang === "en-US") || vs.find(v => /^en/.test(v.lang)) || null;
+}
+if ("speechSynthesis" in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+function say(text) {
+  if (!("speechSynthesis" in window) || settings.mute) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "en-US"; if (voice) u.voice = voice; u.rate = 0.85;
+  speechSynthesis.speak(u);
+}
+
+/* Sound effects (no files needed) */
+let ac = null;
+function tone(freq, dur, delay = 0, type = "sine", vol = 0.18) {
+  if (settings.mute) return;
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + delay;
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur);
+  } catch (e) {}
+}
+const sfx = {
+  good: () => { tone(660, .15); tone(880, .3, .12); },
+  bad:  () => { tone(300, .18, 0, "triangle"); tone(220, .35, .15, "triangle"); },
+  pop:  () => tone(520, .08, 0, "square", .06),
+  win:  () => [523, 659, 784, 1047].forEach((f, i) => tone(f, .35, i * .14))
+};
+
+function confetti(n = 24) {
+  const bits = ["⭐","🎉","✨","🌟","🎈","💫"];
+  for (let i = 0; i < n; i++) {
+    const d = document.createElement("div");
+    d.className = "conf"; d.textContent = pick1(bits);
+    d.style.left = Math.random() * 100 + "vw";
+    d.style.animationDuration = 1.6 + Math.random() * 1.6 + "s";
+    d.style.animationDelay = Math.random() * .4 + "s";
+    document.body.appendChild(d);
+    setTimeout(() => d.remove(), 4000);
+  }
+}
+
+/* =========================================================
+   SETTINGS & STATE
+   ========================================================= */
+const saved = JSON.parse(localStorage.getItem("wordquest") || "{}");
+const AVATARS = ["🐯", "🐼", "🦊", "🐸", "🐨", "🐰"];
+const MAX_PLAYERS = AVATARS.length;
+const settings = Object.assign({ players: 1, names: [], challenge: true, mute: false }, saved);
+settings.names = AVATARS.map((_, i) => (settings.names || [])[i] || `Player ${i + 1}`);
+settings.players = Math.min(Math.max(settings.players | 0, 1), MAX_PLAYERS);
+const saveSettings = () => localStorage.setItem("wordquest", JSON.stringify(settings));
+/* 1 player: 10 questions. 2+ players: 5 turns each, so everyone gets the same number. */
+const roundSize = n => n === 1 ? 10 : n * 5;
+let G = null; // current game
+
+/* =========================================================
+   QUESTION BUILDERS
+   ========================================================= */
+function makeSpellQ(e) {
+  const pool = POOLS[e.fam].filter(c => c !== e.chunk && !e.ex.includes(c));
+  return { type: "spell", e, opts: shuffle([e.chunk, ...sample(pool, 3)]), label: e.word };
+}
+function makeCompQ(c) { return { type: "comp", c, label: c.word }; }
+function makeGramQ(g) { return { type: "gram", g, opts: g.keep ? g.o.slice() : shuffle(g.o), label: g.s.replace("___", g.a) }; }
+
+/* Take n items; if the list is too short, start over with a fresh shuffle
+   (every item is used once before any repeats). */
+function take(a, n) {
+  let out = [];
+  while (out.length < n) out = out.concat(shuffle(a));
+  return out.slice(0, n);
+}
+/* Split n into parts by ratio, e.g. 10 → 4/3/3, 30 → 12/9/9 */
+function split3(n) { const a = Math.round(n * .4), b = Math.round((n - a) / 2); return [a, b, n - a - b]; }
+
+function buildRound(mode, n) {
+  const sp = SPELL.filter(e => settings.challenge || !e.challenge);
+  const cp = COMP.filter(c => settings.challenge || !c.challenge);
+  const by = k => GRAMMAR.filter(g => g.cat === k);
+  const [x, y, z] = split3(n);
+  if (mode === "spell") return take(sp, n).map(makeSpellQ);
+  if (mode === "comp")  return take(cp, n).map(makeCompQ);
+  if (mode === "gram")  return shuffle([...take(by("C"), x), ...take(by("P"), y), ...take(by("F"), z)]).map(makeGramQ);
+  return shuffle([
+    ...take(sp, x).map(makeSpellQ),
+    ...take(cp, y).map(makeCompQ),
+    ...take(GRAMMAR, z).map(makeGramQ)
+  ]);
+}
+
+/* =========================================================
+   SCREENS
+   ========================================================= */
+function home() {
+  G = null;
+  const n = settings.players;
+  $("#app").innerHTML = `
+    <h1><span class="w1">Word</span> <span class="w2">Quest</span></h1>
+    <div class="sub">单词大冒险 · Spelling & Grammar Review</div>
+
+    <div class="panel">
+      <h3>Who's playing? <small>几个人玩</small></h3>
+      <div class="stepper">
+        <button onclick="setPlayers(${n - 1})" ${n <= 1 ? "disabled" : ""} aria-label="fewer players">−</button>
+        <span class="num">${n}</span>
+        <button onclick="setPlayers(${n + 1})" ${n >= MAX_PLAYERS ? "disabled" : ""} aria-label="more players">+</button>
+        <span style="color:var(--muted);font-size:17px">${n === 1 ? "player 1 人" : `players · take turns 轮流答题`}</span>
+      </div>
+      <div class="players">
+        ${AVATARS.slice(0, n).map((av, i) => `
+          <label><span style="font-size:28px">${av}</span>
+          <input class="name" maxlength="12" value="${esc(settings.names[i])}"
+                 oninput="settings.names[${i}]=this.value;saveSettings()"></label>`).join("")}
+      </div>
+    </div>
+
+    <div class="panel">
+      <label class="check">
+        <input type="checkbox" ${settings.challenge ? "checked" : ""}
+               onchange="settings.challenge=this.checked;saveSettings()">
+        Include ⭐ challenge words <small style="color:var(--muted)">（含带 * 的挑战词）</small>
+      </label>
+    </div>
+
+    <div class="games">
+      <button class="game g1" onclick="start('spell')">
+        <div class="ico">🔍</div><div class="t">R-Sound Detective</div>
+        <div class="d">Listen, then find the missing sound: ar · or · ear · ure…<br>听发音，补全 vowel + r</div>
+      </button>
+      <button class="game g2" onclick="start('comp')">
+        <div class="ico">🧱</div><div class="t">Word Builder</div>
+        <div class="d">Snap two words together, then pick how to write it.<br>拼复合词，再选写法</div>
+      </button>
+      <button class="game g3" onclick="start('gram')">
+        <div class="ico">✏️</div><div class="t">Grammar Hero</div>
+        <div class="d">their / there / they're, past tense, will be + -ing<br>语法三关</div>
+      </button>
+      <button class="game g4" onclick="start('mix')">
+        <div class="ico">🎲</div><div class="t">Mixed Adventure</div>
+        <div class="d">A little bit of everything!<br>混合挑战</div>
+      </button>
+    </div>
+    <div class="hint">${n === 1 ? "10 questions" : `${roundSize(n)} questions — 5 for each player`} <span class="kbd-hint">· Keyboard: 1–4 to answer, Enter for next</span></div>`;
+}
+function setPlayers(n) { settings.players = Math.min(Math.max(n, 1), MAX_PLAYERS); saveSettings(); sfx.pop(); home(); }
+
+function start(mode) {
+  sfx.pop();
+  const names = settings.names.map((s, i) => s.trim() || `Player ${i + 1}`);
+  G = {
+    mode, qs: buildRound(mode, roundSize(settings.players)), i: 0, step: 1, locked: false,
+    players: Array.from({ length: settings.players }, (_, i) => ({ name: names[i], av: AVATARS[i], score: 0 })),
+    turn: 0, results: [], missed: []
+  };
+  renderQ();
+}
+
+function header() {
+  const dots = G.qs.map((_, k) =>
+    `<span class="dot ${k < G.i ? (G.results[k] ? "ok" : "no") : k === G.i ? "now" : ""}"></span>`).join("");
+  const chips = G.players.map((p, k) =>
+    `<div class="chip ${G.players.length > 1 && k === G.turn ? "active" : ""}">${p.av} ${esc(p.name)} <b>⭐ ${p.score}</b></div>`).join("");
+  const turn = G.players.length > 1 ? `<div class="turn">${G.players[G.turn].av} ${esc(G.players[G.turn].name)}'s turn!</div>` : "";
+  return `
+    <div class="top">
+      <button class="icon-btn" title="Home" onclick="confirmHome()">🏠</button>
+      <div class="dots">${dots}</div>
+      <button class="icon-btn" title="Sound" onclick="toggleMute(this)">${settings.mute ? "🔇" : "🔊"}</button>
+    </div>
+    <div class="scores">${chips}</div>${turn}`;
+}
+function confirmHome() { if (G.i === 0 || confirm("Leave this game? 退出本局？")) home(); }
+function toggleMute(b) { settings.mute = !settings.mute; saveSettings(); b.textContent = settings.mute ? "🔇" : "🔊"; if (settings.mute && "speechSynthesis" in window) speechSynthesis.cancel(); }
+
+function optButtons(list, small) {
+  return `<div class="opts">${list.map((o, k) =>
+    `<button class="opt ${small ? "small" : ""}" onclick="choose(${k})"><span class="k">${k + 1}</span>${esc(o)}</button>`).join("")}</div>`;
+}
+
+function renderQ() {
+  G.locked = false;
+  const q = G.qs[G.i];
+  let body = "";
+
+  if (q.type === "spell") {
+    const e = q.e;
+    G.opts = q.opts; G.correct = q.opts.indexOf(e.chunk);
+    body = `
+      <span class="tag" style="background:var(--a)">🔍 R-Sound Detective${e.challenge ? " ⭐" : ""}</span>
+      <div class="prompt">Listen, then fill in the missing sound!</div>
+      <button class="speak" onclick="say('${e.word}')">🔊</button>
+      <div class="word">${e.pre}<span class="blank" id="blank">?</span>${e.post}</div>
+      ${optButtons(G.opts)}`;
+    setTimeout(() => say(e.word), 350);
+  }
+
+  if (q.type === "comp") {
+    const c = q.c, last = c.parts.length; // build steps 1..last-1, then style step = last
+    if (G.step < last) {
+      const prefix = c.parts.slice(0, G.step).join("");
+      const right = c.parts[G.step];
+      const wrong = sample(ENDINGS.filter(p => p !== right && !REAL.has(prefix + p)), 3);
+      G.opts = shuffle([right, ...wrong]); G.correct = G.opts.indexOf(right);
+      const shown = c.parts.slice(0, G.step).map(p => `<span class="brick">${p}</span>`).join(`<span class="plus">+</span>`);
+      body = `
+        <span class="tag" style="background:var(--b)">🧱 Word Builder${c.challenge ? " ⭐" : ""}</span>
+        <div class="prompt">Which brick makes a real word?</div>
+        <div class="bricks">${shown}<span class="plus">+</span><span class="brick q" id="qbrick">?</span></div>
+        ${optButtons(G.opts)}`;
+    } else {
+      const variants = ["", "-", " "].map(j => c.parts.join(j));
+      G.opts = shuffle(variants); G.correct = G.opts.indexOf(c.word);
+      body = `
+        <span class="tag" style="background:var(--b)">🧱 Word Builder${c.challenge ? " ⭐" : ""}</span>
+        <div class="prompt">You built it! Now — how do we write it?</div>
+        <div class="bricks">${c.parts.map(p => `<span class="brick">${p}</span>`).join(`<span class="plus">+</span>`)}</div>
+        <div class="opts" style="grid-template-columns:1fr">${G.opts.map((o, k) =>
+          `<button class="opt small" onclick="choose(${k})"><span class="k">${k + 1}</span>${esc(o).replace(/ /g, "&nbsp;&nbsp;")}</button>`).join("")}</div>`;
+    }
+  }
+
+  if (q.type === "gram") {
+    const g = q.g, [lab, col] = CAT_LABEL[g.cat], [a, b] = g.s.split("___");
+    G.opts = q.opts; G.correct = q.opts.indexOf(g.a);
+    body = `
+      <span class="tag" style="background:${col}">✏️ ${lab}</span>
+      <div class="sentence">${esc(a)}<span class="blank" id="blank">&nbsp;?&nbsp;</span>${esc(b)}</div>
+      ${optButtons(G.opts, g.cat === "F")}`;
+  }
+
+  $("#app").innerHTML = header() + `<div class="card">${body}<div class="fb" id="fb"></div></div>`;
+}
+
+function choose(k) {
+  if (G.locked) return;
+  const q = G.qs[G.i], ok = k === G.correct;
+  const btns = document.querySelectorAll(".opt");
+  btns.forEach(b => b.disabled = true);
+  btns[G.correct].classList.add("ok");
+  if (!ok) btns[k].classList.add("no");
+
+  if (q.type === "spell") {
+    const bl = $("#blank"); bl.textContent = q.e.chunk; bl.classList.add(ok ? "ok" : "no");
+    say(q.e.word);
+    return finish(ok, `<b>${q.e.word}</b> → ${q.e.pre}<u>${q.e.chunk}</u>${q.e.post}`);
+  }
+
+  if (q.type === "gram") {
+    const bl = $("#blank"); bl.textContent = q.g.a; bl.classList.add(ok ? "ok" : "no");
+    say(q.g.s.replace("___", q.g.a));
+    return finish(ok, q.g.t);
+  }
+
+  if (q.type === "comp") {
+    const c = q.c, last = c.parts.length;
+    if (G.step < last) {
+      const qb = $("#qbrick"); qb.textContent = c.parts[G.step]; qb.classList.remove("q");
+      if (ok) {
+        sfx.pop(); G.locked = true;
+        setTimeout(() => { G.step++; renderQ(); if (G.step === last) say(c.word); }, 650);
+        return;
+      }
+      say(c.word);
+      return finish(false, `${c.parts.join(" + ")} = <b>${esc(c.word)}</b>`);
+    }
+    say(c.word);
+    const how = c.j === "" ? "is written as <b>one word</b>"
+              : c.j === "-" ? "has a <b>hyphen ( - )</b>" : "is <b>two separate words</b>";
+    return finish(ok, `<b>${esc(c.word)}</b> ${how}`);
+  }
+}
+
+function finish(ok, tipHtml) {
+  G.locked = true;
+  G.results[G.i] = ok;
+  const p = G.players[G.turn];
+  if (ok) { p.score++; sfx.good(); confetti(14); }
+  else { sfx.bad(); const m = G.qs[G.i].label; if (!G.missed.includes(m)) G.missed.push(m); }
+  const msg = ok ? pick1(["Awesome!", "Great job!", "You got it!", "Super!", "Wow, nice!"]) + " ⭐"
+                 : pick1(["Nice try!", "Almost!", "Good try!"]) + " 💪";
+  const lastQ = G.i === G.qs.length - 1;
+  $("#fb").innerHTML = `
+    <div class="msg ${ok ? "ok" : "no"}">${msg}</div>
+    <div class="tip">${tipHtml}</div><br>
+    <button class="next" id="nextBtn" onclick="next()">${lastQ ? "See results 🏆" : "Next ➜"}</button>`;
+  // refresh score chip without re-rendering the card
+  document.querySelectorAll(".chip b")[G.turn].textContent = "⭐ " + p.score;
+}
+
+function next() {
+  if (!G || !G.locked || !$("#nextBtn")) return;
+  sfx.pop();
+  G.i++; G.step = 1;
+  if (G.players.length > 1) G.turn = (G.turn + 1) % G.players.length;
+  if (G.i >= G.qs.length) return end();
+  renderQ();
+}
+
+function end() {
+  const ps = G.players;
+  let title, emoji = "🏆";
+  if (ps.length === 1) {
+    const s = ps[0].score;
+    title = s === G.qs.length ? "PERFECT!" : s >= 8 ? "Amazing!" : s >= 5 ? "Great work!" : "Keep practicing!";
+    if (s < 5) emoji = "🌱";
+  } else {
+    const top = Math.max(...ps.map(p => p.score));
+    const winners = ps.filter(p => p.score === top);
+    title = winners.length === ps.length ? "It's a tie! 🤝"
+          : winners.length > 1 ? `${winners.map(p => esc(p.name)).join(" & ")} tie for 1st!`
+          : `${esc(winners[0].name)} wins!`;
+  }
+  // Ranked list; equal scores share a place (1, 1, 3…)
+  const MEDAL = ["🥇", "🥈", "🥉"];
+  const sorted = ps.slice().sort((a, b) => b.score - a.score);
+  const stars = ps.length === 1
+    ? `${ps[0].av} ${esc(ps[0].name)}: ${"⭐".repeat(ps[0].score) || "—"} (${ps[0].score}/${G.qs.length})`
+    : `<div class="rank">${sorted.map(p => {
+        const place = sorted.findIndex(q => q.score === p.score);
+        return `${MEDAL[place] || `${place + 1}.`} ${p.av} ${esc(p.name)} — ⭐ ${p.score}`;
+      }).join("<br>")}</div>`;
+  const missed = G.missed.length
+    ? `<h3 style="margin:10px 0 0">Let's practice these 再练练 <small style="color:var(--muted)">(tap to hear)</small></h3>
+       <div class="missed">${G.missed.map(m => `<span onclick="say(this.textContent)">${esc(m)}</span>`).join("")}</div>`
+    : `<p style="font-size:22px">No mistakes at all! 全对！</p>`;
+  const mode = G.mode;
+  G.locked = false; G.opts = [];
+  $("#app").innerHTML = `
+    <div class="card end">
+      <div class="trophy">${emoji}</div>
+      <h2>${title}</h2>
+      <div class="big-stars">${stars}</div>
+      ${missed}
+      <div class="btns">
+        <button class="next" onclick="start('${mode}')">Play again 🔁</button>
+        <button class="ghost" onclick="home()">🏠 Home</button>
+      </div>
+    </div>`;
+  sfx.win(); confetti(40);
+}
+
+/* iPad/iPhone Safari only allows sound after a tap: unlock speech + audio on the first touch */
+document.addEventListener("pointerdown", function unlock() {
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === "suspended") ac.resume();
+    if ("speechSynthesis" in window) { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); }
+  } catch (e) {}
+  document.removeEventListener("pointerdown", unlock);
+});
+
+/* Keyboard: 1–4 answers, Enter/Space = next */
+document.addEventListener("keydown", e => {
+  if (!G || e.target.tagName === "INPUT") return;
+  if (G.locked && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); next(); return; }
+  const n = parseInt(e.key, 10);
+  if (!G.locked && n >= 1 && n <= (G.opts || []).length) choose(n - 1);
+});
+
+home();
+</script>
+</body>
+</html>
